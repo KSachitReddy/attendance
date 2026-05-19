@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            margin: 0;
+        }
+
+        .header {
+            background: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.08);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .subjects-box label {
+            display: block;
+            margin-top: 5px;
+        }
+
+        .class-item {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 6px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>Attendance Dashboard</h2>
+</div>
+
+<div class="container">
+
+    <!-- TAKE ATTENDANCE -->
+    <div class="card">
+        <form action="/mark_attendance_page">
+            <button type="submit">Take Attendance</button>
+        </form>
+    </div>
+
+    <!-- CREATE CLASS -->
+    <div class="card">
+        <h3>Create Class</h3>
+
+        <form action="/create_class" method="POST">
+            <input name="year" placeholder="Year" required>
+            <input name="branch" placeholder="Branch" required>
+            <input name="course" placeholder="Course" required>
+            <input name="section" placeholder="Section" required>
+            <input name="subjects" placeholder="Subjects (comma separated)" required>
+
+            <button type="submit">Create Class</button>
+        </form>
+
+        <!-- DISPLAY CLASSES -->
+        {% for c in classes %}
+        <div class="class-item">
+            <strong>
+                {{ c.year }} - {{ c.branch }} - {{ c.course }} - {{ c.section }}
+            </strong>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ADD STUDENT -->
+    <div class="card">
+        <h3>Add Student</h3>
+
+        <form action="/add_student" method="POST">
+
+            <input name="roll_no" placeholder="Roll Number" required>
+            <input name="name" placeholder="Full Name" required>
+            <input type="email" name="email" placeholder="Email" required>
+
+            <!-- CLASS DROPDOWN -->
+            <select name="class_id" id="classSelect" onchange="loadSubjects()" required>
+                <option value="">Select Class</option>
+                {% for c in classes %}
+                <option value="{{ c.id }}">
+                    {{ c.year }} - {{ c.branch }} - {{ c.course }} - {{ c.section }}
+                </option>
+                {% endfor %}
+            </select>
+
+            <!-- SUBJECTS -->
+            <div id="subjectsBox" style="display:none; margin-top:10px;">
+                
+                <label>
+                    <input type="checkbox" onclick="selectAll(this)">
+                    <strong>Select All Subjects</strong>
+                </label>
+
+                <div id="subjectsList" class="subjects-box"></div>
+            </div>
+
+            <button type="submit">Add Student</button>
+
+        </form>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="card">
+        <h3>Change Password</h3>
+
+        <form action="/change_password" method="POST">
+            <input name="old_password" placeholder="Old Password" required>
+            <input name="new_password" placeholder="New Password" required>
+            <button type="submit">Update Password</button>
+        </form>
+    </div>
+
+</div>
+
+<script>
+
+// SUBJECT MAP FROM FLASK
+const subjectsMap = {{ subjects_map | tojson }};
+
+function loadSubjects() {
+    const classId = document.getElementById("classSelect").value;
+    if (!classId) return;
+
+    const subjects = subjectsMap[classId];
+
+    let html = "";
+    subjects.forEach(sub => {
+        html += `
+            <label>
+                <input type="checkbox" name="subjects" value="${sub.id}">
+                ${sub.subject_name}
+            </label>
+        `;
+    });
+
+    document.getElementById("subjectsList").innerHTML = html;
+    document.getElementById("subjectsBox").style.display = "block";
+}
+
+function selectAll(main) {
+    const boxes = document.querySelectorAll("#subjectsList input");
+    boxes.forEach(cb => cb.checked = main.checked);
+}
+
+</script>
+
+</body>
+</html>

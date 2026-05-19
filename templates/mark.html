@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mark Attendance</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f6f8;
+            margin: 0;
+        }
+
+        .header {
+            background: #007bff;
+            color: white;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.08);
+        }
+
+        select, input, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 12px;
+        }
+
+        .student {
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 6px;
+        }
+
+        .radio-group {
+            margin-top: 5px;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <h2>Mark Attendance</h2>
+</div>
+
+<div class="container">
+<div class="card">
+
+    <form action="/submit_attendance" method="POST">
+
+        <!-- CLASS -->
+        <select id="classSelect" onchange="loadSubjects()" required>
+            <option value="">Select Class</option>
+            {% for c in classes %}
+            <option value="{{ c.id }}">
+                {{ c.year }} - {{ c.branch }} - {{ c.course }} - {{ c.section }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <!-- SUBJECT -->
+        <select name="subject_id" id="subjectSelect" onchange="loadStudents()" required>
+            <option value="">Select Subject</option>
+        </select>
+
+        <!-- DATE + TIME -->
+        <input type="date" name="date" required>
+        <input type="time" name="time" required>
+
+        <!-- STUDENTS -->
+        <div id="studentsContainer"></div>
+
+        <button type="submit">Submit Attendance</button>
+
+    </form>
+
+</div>
+</div>
+
+<script>
+
+// FROM FLASK
+const subjectsMap = {{ subjects_map | tojson }};
+
+// LOAD SUBJECTS BASED ON CLASS
+function loadSubjects() {
+    const classId = document.getElementById("classSelect").value;
+    const subjectSelect = document.getElementById("subjectSelect");
+
+    subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+
+    if (!classId) return;
+
+    const subjects = subjectsMap[classId];
+
+    subjects.forEach(sub => {
+        subjectSelect.innerHTML += `
+            <option value="${sub.id}">
+                ${sub.subject_name}
+            </option>
+        `;
+    });
+}
+
+
+// LOAD STUDENTS BASED ON SUBJECT
+function loadStudents() {
+    const subjectId = document.getElementById("subjectSelect").value;
+
+    fetch("/get_students", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: `subject_id=${subjectId}`
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        const container = document.getElementById("studentsContainer");
+        container.innerHTML = "";
+
+        data.students.forEach(s => {
+            container.innerHTML += `
+                <div class="student">
+                    <strong>${s.name}</strong>
+
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="status_${s.id}" value="Present" required>
+                            Present
+                        </label>
+
+                        <label>
+                            <input type="radio" name="status_${s.id}" value="Absent">
+                            Absent
+                        </label>
+                    </div>
+                </div>
+            `;
+        });
+
+    });
+}
+
+</script>
+
+</body>
+</html>
